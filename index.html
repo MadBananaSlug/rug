@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rug Price Calculator</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 700px;
+      margin: 50px auto;
+      padding: 20px;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+    }
+    label {
+      display: block;
+      margin: 10px 0 5px;
+    }
+    input, select {
+      width: 100%;
+      padding: 8px;
+      margin-bottom: 15px;
+    }
+    button {
+      width: 100%;
+      padding: 10px;
+      background-color: #007BFF;
+      color: white;
+      border: none;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    button:hover {
+      background-color: #0056b3;
+    }
+    .result {
+      margin-top: 20px;
+      font-size: 1.2em;
+      font-weight: bold;
+    }
+    #calculatedRate {
+      font-size: 1.4em;
+      font-weight: bold;
+      color: #007BFF;
+      margin-top: 10px;
+    }
+    hr {
+      margin: 30px 0;
+    }
+  </style>
+</head>
+<body>
+  <h2>Rug Price Calculator</h2>
+
+  <label for="region">Select Region:</label>
+  <select id="region" onchange="updateLabelsAndRate()">
+    <option value="US">United States</option>
+    <option value="UK">United Kingdom</option>
+    <option value="EU">European Union</option>
+  </select>
+
+  <label id="exchangeLabel" for="exchangeRate">1 USD = INR:</label>
+  <input type="number" id="exchangeRate" step="0.01" value="83" />
+
+  <hr />
+
+  <h3>Buy Price (INR and Foreign Currency)</h3>
+  <label for="length">Length (<span id="lengthUnit">feet</span>): (Optional)</label>
+  <input type="number" id="length" step="0.01" value="1" />
+
+  <label for="width">Width (<span id="widthUnit">feet</span>): (Optional)</label>
+  <input type="number" id="width" step="0.01" value="1" />
+
+  <label for="rate">Buying Rate per square meter (INR):</label>
+  <input type="number" id="rate" step="0.01" />
+
+  <hr />
+
+  <h3>Profit Margin and Selling Price</h3>
+  <label for="profitMargin">Desired Profit Margin (%):</label>
+  <input type="number" id="profitMargin" step="0.01" />
+
+  <button onclick="calculatePrices()">Calculate Prices</button>
+
+  <div class="result" id="totalBuyPrice"></div>
+  <div class="result" id="totalSellPrice"></div>
+  <div id="calculatedRate"></div>
+  <div id="usConvertedRate" class="result"></div>
+
+  <hr />
+
+  <h3>Total Profit</h3>
+  <div class="result" id="totalProfit"></div>
+
+  <script>
+    function updateLabelsAndRate() {
+      const region = document.getElementById('region').value;
+      let exchangeLabel = '1 USD = INR:';
+      let defaultRate = 83;
+
+      if (region === 'UK') {
+        exchangeLabel = '1 GBP = INR:';
+        defaultRate = 105;
+      } else if (region === 'EU') {
+        exchangeLabel = '1 EUR = INR:';
+        defaultRate = 90;
+      }
+
+      document.getElementById('exchangeLabel').textContent = exchangeLabel;
+      document.getElementById('exchangeRate').value = defaultRate;
+      document.getElementById('lengthUnit').textContent = region === 'US' ? 'feet' : 'meters';
+      document.getElementById('widthUnit').textContent = region === 'US' ? 'feet' : 'meters';
+    }
+
+    function calculatePrices() {
+      const region = document.getElementById('region').value;
+      const length = parseFloat(document.getElementById('length').value);
+      const width = parseFloat(document.getElementById('width').value);
+      const buyRate = parseFloat(document.getElementById('rate').value);
+      const exchangeRate = parseFloat(document.getElementById('exchangeRate').value);
+      const profitMargin = parseFloat(document.getElementById('profitMargin').value);
+
+      const hasDimensions = !isNaN(length) && !isNaN(width);
+
+      if (isNaN(buyRate) || isNaN(exchangeRate) || isNaN(profitMargin)) {
+        document.getElementById('totalBuyPrice').innerText = 'Please enter valid buy rate, exchange rate and margin.';
+        document.getElementById('totalSellPrice').innerText = '';
+        document.getElementById('totalProfit').innerText = '';
+        document.getElementById('calculatedRate').innerText = '';
+        document.getElementById('usConvertedRate').innerText = '';
+        return;
+      }
+
+      let areaSqFeet = 1, areaSqMeters = 1;
+
+      if (hasDimensions) {
+        if (region === 'US') {
+          areaSqFeet = length * width;
+          areaSqMeters = areaSqFeet * 0.092903;
+        } else {
+          areaSqMeters = length * width;
+          areaSqFeet = areaSqMeters / 0.092903;
+        }
+      }
+
+      const totalBuyINR = areaSqMeters * buyRate;
+      const totalBuyForeign = totalBuyINR / exchangeRate;
+
+      const totalSellForeign = totalBuyForeign * (1 + profitMargin / 100);
+      const totalSellINR = totalSellForeign * exchangeRate;
+
+      const currencySymbol = region === 'US' ? '$' : region === 'UK' ? '£' : '€';
+      const unitLabel = region === 'US' ? 'sq. ft' : 'sq. m';
+
+      document.getElementById('totalBuyPrice').innerText = `Total Buy Price: ₹${totalBuyINR.toFixed(2)} | ${currencySymbol}${totalBuyForeign.toFixed(2)}`;
+      document.getElementById('totalSellPrice').innerText = `Total Sell Price: ₹${totalSellINR.toFixed(2)} | ${currencySymbol}${totalSellForeign.toFixed(2)}`;
+
+      if (hasDimensions) {
+        const ratePerUnit = totalSellForeign / (region === 'US' ? areaSqFeet : areaSqMeters);
+        document.getElementById('calculatedRate').innerText = `Selling Rate per ${unitLabel} (${currencySymbol}): ${currencySymbol}${ratePerUnit.toFixed(2)}`;
+
+        if (region === 'US') {
+          const ratePerSqMeter = totalSellForeign / areaSqMeters;
+          document.getElementById('usConvertedRate').innerText = `Selling Rate per sq. meter (USD): $${ratePerSqMeter.toFixed(2)}`;
+        } else {
+          document.getElementById('usConvertedRate').innerText = '';
+        }
+      } else {
+        document.getElementById('calculatedRate').innerText = '';
+        document.getElementById('usConvertedRate').innerText = '';
+      }
+
+      const profitINR = totalSellINR - totalBuyINR;
+      const profitForeign = totalSellForeign - totalBuyForeign;
+      document.getElementById('totalProfit').innerText = `Profit: ₹${profitINR.toFixed(2)} | ${currencySymbol}${profitForeign.toFixed(2)}`;
+    }
+
+    updateLabelsAndRate();
+  </script>
+</body>
+</html>
